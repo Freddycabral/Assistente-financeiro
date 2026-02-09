@@ -1,11 +1,553 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Assistente Financeiro</title>
-</head>
-<body>
-    <h1>Welcome to the Assistente Financeiro</h1>
-    <p>Current Date and Time (UTC): 2026-02-09 04:13:39</p>
-    <p>User Login: Freddycabral</p>
-</body>
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assistente Financeiro Pessoal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    
+    .chat-container::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .chat-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    
+    .chat-container::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    
+    .message-bubble {
+      animation: slideUp 0.3s ease-out;
+    }
+    
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .typing-indicator span {
+      animation: bounce 1.4s infinite ease-in-out;
+    }
+    
+    .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+    
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0); }
+      40% { transform: scale(1); }
+    }
+    
+    .stat-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-slate-50">
+  <div id="app" class="h-full w-full flex flex-col overflow-hidden"><!-- Header -->
+   <header id="app-header" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-4 shadow-lg flex-shrink-0">
+    <div class="flex items-center justify-between">
+     <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+       </svg>
+      </div>
+      <div>
+       <h1 id="header-title" class="font-bold text-lg">Assistente Financeiro</h1>
+       <p class="text-emerald-100 text-xs">Seu parceiro de finanças pessoais</p>
+      </div>
+     </div><button id="toggle-stats" class="p-2 bg-white/20 rounded-lg hover:bg-white/30 transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+      </svg></button>
+    </div>
+   </header><!-- Stats Panel (collapsible) -->
+   <div id="stats-panel" class="bg-white border-b border-slate-200 px-4 py-3 flex-shrink-0">
+    <div class="grid grid-cols-3 gap-3">
+     <div class="stat-card bg-emerald-50 rounded-xl p-3 text-center">
+      <p class="text-xs text-emerald-600 font-medium mb-1">Ganhos</p>
+      <p id="total-income" class="text-emerald-700 font-bold text-sm">R$ 0</p>
+     </div>
+     <div class="stat-card bg-rose-50 rounded-xl p-3 text-center">
+      <p class="text-xs text-rose-600 font-medium mb-1">Gastos</p>
+      <p id="total-expenses" class="text-rose-700 font-bold text-sm">R$ 0</p>
+     </div>
+     <div class="stat-card bg-blue-50 rounded-xl p-3 text-center">
+      <p class="text-xs text-blue-600 font-medium mb-1">Saldo</p>
+      <p id="balance" class="text-blue-700 font-bold text-sm">R$ 0</p>
+     </div>
+    </div>
+   </div><!-- Chat Area -->
+   <div id="chat-container" class="chat-container flex-1 overflow-y-auto px-4 py-4 space-y-3"><!-- Messages will be inserted here -->
+   </div><!-- Quick Actions -->
+   <div id="quick-actions" class="px-4 py-2 flex-shrink-0 bg-white border-t border-slate-100">
+    <div class="flex gap-2 overflow-x-auto pb-1"><button class="quick-btn flex-shrink-0 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-medium hover:bg-emerald-200 transition-colors" data-action="income"> 💰 Adicionar ganho </button> <button class="quick-btn flex-shrink-0 px-3 py-1.5 bg-rose-100 text-rose-700 rounded-full text-xs font-medium hover:bg-rose-200 transition-colors" data-action="expense"> 🛒 Adicionar gasto </button> <button class="quick-btn flex-shrink-0 px-3 py-1.5 bg-blue-100 text-blue-700 rounded-full text-xs font-medium hover:bg-blue-200 transition-colors" data-action="summary"> 📊 Ver resumo </button> <button class="quick-btn flex-shrink-0 px-3 py-1.5 bg-purple-100 text-purple-700 rounded-full text-xs font-medium hover:bg-purple-200 transition-colors" data-action="tip"> 💡 Dica financeira </button>
+    </div>
+   </div><!-- Input Area -->
+   <div class="bg-white border-t border-slate-200 px-4 py-3 flex-shrink-0">
+    <form id="message-form" class="flex gap-2"><input type="text" id="message-input" placeholder="Digite sua mensagem..." class="flex-1 px-4 py-2.5 bg-slate-100 rounded-xl border-0 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" autocomplete="off"> <button type="submit" id="send-btn" class="px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors flex items-center justify-center">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+      </svg></button>
+    </form>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      app_title: 'Assistente Financeiro',
+      welcome_message: 'Olá! 👋 Sou seu assistente financeiro pessoal. Como posso ajudar hoje?',
+      primary_color: '#059669',
+      secondary_color: '#0d9488',
+      background_color: '#f8fafc',
+      text_color: '#334155',
+      accent_color: '#10b981'
+    };
+
+    let config = { ...defaultConfig };
+    let financialData = [];
+    let conversationHistory = [];
+
+    // Financial categories
+    const categories = {
+      income: ['salário', 'freelance', 'investimento', 'presente', 'reembolso', 'bônus', 'extra', 'outros'],
+      expense: ['alimentação', 'transporte', 'moradia', 'saúde', 'educação', 'lazer', 'compras', 'contas', 'outros']
+    };
+
+    // Financial tips
+    const financialTips = [
+      "💡 Tente guardar pelo menos 10% da sua renda todo mês, mesmo que seja pouco no início.",
+      "💡 Antes de comprar algo, espere 24 horas. Se ainda quiser, aí sim compre!",
+      "💡 Anote todos os gastos, até os pequenos. Eles somam mais do que você imagina!",
+      "💡 Crie uma reserva de emergência equivalente a 6 meses de despesas.",
+      "💡 Evite parcelar compras pequenas. O que parece pouco por mês, acumula rápido.",
+      "💡 Revise suas assinaturas mensais. Você realmente usa todas?",
+      "💡 Compare preços antes de comprar, especialmente em compras maiores.",
+      "💡 Defina metas financeiras claras e acompanhe seu progresso."
+    ];
+
+    // Initialize Element SDK
+    const elementHandler = {
+      defaultConfig,
+      onConfigChange: async (newConfig) => {
+        config = { ...config, ...newConfig };
+        updateUI();
+      },
+      mapToCapabilities: (cfg) => ({
+        recolorables: [
+          {
+            get: () => cfg.primary_color || defaultConfig.primary_color,
+            set: (value) => { cfg.primary_color = value; window.elementSdk.setConfig({ primary_color: value }); }
+          },
+          {
+            get: () => cfg.background_color || defaultConfig.background_color,
+            set: (value) => { cfg.background_color = value; window.elementSdk.setConfig({ background_color: value }); }
+          },
+          {
+            get: () => cfg.text_color || defaultConfig.text_color,
+            set: (value) => { cfg.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => cfg.font_family || 'Plus Jakarta Sans',
+          set: (value) => { cfg.font_family = value; window.elementSdk.setConfig({ font_family: value }); }
+        },
+        fontSizeable: {
+          get: () => cfg.font_size || 14,
+          set: (value) => { cfg.font_size = value; window.elementSdk.setConfig({ font_size: value }); }
+        }
+      }),
+      mapToEditPanelValues: (cfg) => new Map([
+        ['app_title', cfg.app_title || defaultConfig.app_title],
+        ['welcome_message', cfg.welcome_message || defaultConfig.welcome_message]
+      ])
+    };
+
+    // Initialize Data SDK
+    const dataHandler = {
+      onDataChanged: (data) => {
+        financialData = data;
+        updateStats();
+      }
+    };
+
+    // Update UI based on config
+    function updateUI() {
+      const headerTitle = document.getElementById('header-title');
+      headerTitle.textContent = config.app_title || defaultConfig.app_title;
+      
+      const header = document.getElementById('app-header');
+      header.style.background = `linear-gradient(to right, ${config.primary_color || defaultConfig.primary_color}, ${config.secondary_color || defaultConfig.secondary_color})`;
+      
+      document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+      document.body.style.color = config.text_color || defaultConfig.text_color;
+      
+      const fontFamily = config.font_family || 'Plus Jakarta Sans';
+      document.body.style.fontFamily = `${fontFamily}, sans-serif`;
+      
+      const baseSize = config.font_size || 14;
+      document.querySelectorAll('.message-text').forEach(el => {
+        el.style.fontSize = `${baseSize}px`;
+      });
+    }
+
+    // Update financial stats
+    function updateStats() {
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const monthData = financialData.filter(d => d.month === currentMonth);
+      
+      const totalIncome = monthData.filter(d => d.type === 'income').reduce((sum, d) => sum + (d.amount || 0), 0);
+      const totalExpenses = monthData.filter(d => d.type === 'expense').reduce((sum, d) => sum + (d.amount || 0), 0);
+      const balance = totalIncome - totalExpenses;
+      
+      document.getElementById('total-income').textContent = formatCurrency(totalIncome);
+      document.getElementById('total-expenses').textContent = formatCurrency(totalExpenses);
+      
+      const balanceEl = document.getElementById('balance');
+      balanceEl.textContent = formatCurrency(balance);
+      balanceEl.className = `font-bold text-sm ${balance >= 0 ? 'text-blue-700' : 'text-rose-700'}`;
+    }
+
+    // Format currency
+    function formatCurrency(value) {
+      return new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      }).format(value);
+    }
+
+    // Add message to chat
+    function addMessage(content, isUser = false, isTyping = false) {
+      const chatContainer = document.getElementById('chat-container');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message-bubble flex ${isUser ? 'justify-end' : 'justify-start'}`;
+      
+      if (isTyping) {
+        messageDiv.id = 'typing-indicator';
+        messageDiv.innerHTML = `
+          <div class="bg-white rounded-2xl rounded-bl-md px-4 py-3 shadow-sm max-w-xs">
+            <div class="typing-indicator flex gap-1">
+              <span class="w-2 h-2 bg-slate-400 rounded-full"></span>
+              <span class="w-2 h-2 bg-slate-400 rounded-full"></span>
+              <span class="w-2 h-2 bg-slate-400 rounded-full"></span>
+            </div>
+          </div>
+        `;
+      } else {
+        const bgColor = isUser ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700';
+        const roundedCorner = isUser ? 'rounded-br-md' : 'rounded-bl-md';
+        messageDiv.innerHTML = `
+          <div class="${bgColor} rounded-2xl ${roundedCorner} px-4 py-3 shadow-sm max-w-xs">
+            <p class="message-text text-sm whitespace-pre-wrap">${content}</p>
+          </div>
+        `;
+      }
+      
+      chatContainer.appendChild(messageDiv);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      
+      return messageDiv;
+    }
+
+    // Remove typing indicator
+    function removeTypingIndicator() {
+      const typing = document.getElementById('typing-indicator');
+      if (typing) typing.remove();
+    }
+
+    // Parse financial message
+    function parseFinancialMessage(message) {
+      const lowerMsg = message.toLowerCase();
+      
+      // Detect amounts - various formats
+      const amountPatterns = [
+        /r\$\s*([\d.,]+)/i,
+        /([\d.,]+)\s*reais/i,
+        /([\d.,]+)\s*real/i,
+        /(\d+[\d.,]*)/
+      ];
+      
+      let amount = null;
+      for (const pattern of amountPatterns) {
+        const match = message.match(pattern);
+        if (match) {
+          amount = parseFloat(match[1].replace(/\./g, '').replace(',', '.'));
+          break;
+        }
+      }
+      
+      // Detect type (income or expense)
+      const incomeKeywords = ['recebi', 'ganhei', 'entrou', 'salário', 'pagamento', 'rendimento', 'lucro', 'bônus', 'extra'];
+      const expenseKeywords = ['gastei', 'paguei', 'comprei', 'despesa', 'conta', 'boleto', 'parcela', 'saiu'];
+      
+      let type = null;
+      if (incomeKeywords.some(k => lowerMsg.includes(k))) {
+        type = 'income';
+      } else if (expenseKeywords.some(k => lowerMsg.includes(k))) {
+        type = 'expense';
+      }
+      
+      // Detect category
+      let category = 'outros';
+      const categoryKeywords = {
+        'alimentação': ['mercado', 'restaurante', 'comida', 'almoço', 'jantar', 'café', 'ifood', 'delivery', 'lanche'],
+        'transporte': ['uber', 'gasolina', 'combustível', 'ônibus', 'metrô', '99', 'estacionamento', 'pedágio'],
+        'moradia': ['aluguel', 'condomínio', 'iptu', 'luz', 'água', 'gás', 'internet'],
+        'saúde': ['farmácia', 'médico', 'remédio', 'consulta', 'exame', 'hospital', 'plano de saúde'],
+        'educação': ['curso', 'livro', 'escola', 'faculdade', 'mensalidade'],
+        'lazer': ['cinema', 'netflix', 'spotify', 'viagem', 'festa', 'show', 'streaming'],
+        'compras': ['roupa', 'sapato', 'eletrônico', 'celular', 'presente'],
+        'salário': ['salário', 'pagamento', 'holerite'],
+        'freelance': ['freelance', 'projeto', 'serviço'],
+        'investimento': ['investimento', 'dividendo', 'rendimento', 'juros']
+      };
+      
+      for (const [cat, keywords] of Object.entries(categoryKeywords)) {
+        if (keywords.some(k => lowerMsg.includes(k))) {
+          category = cat;
+          break;
+        }
+      }
+      
+      return { amount, type, category };
+    }
+
+    // Generate assistant response
+    async function generateResponse(message) {
+      const parsed = parseFinancialMessage(message);
+      const lowerMsg = message.toLowerCase();
+      
+      // Check for summary request
+      if (lowerMsg.includes('resumo') || lowerMsg.includes('relatório') || lowerMsg.includes('balanço')) {
+        return generateSummary();
+      }
+      
+      // Check for tip request
+      if (lowerMsg.includes('dica') || lowerMsg.includes('conselho') || lowerMsg.includes('sugestão')) {
+        return financialTips[Math.floor(Math.random() * financialTips.length)];
+      }
+      
+      // Check for greeting
+      if (lowerMsg.match(/^(oi|olá|ola|hey|e aí|eai|bom dia|boa tarde|boa noite)/)) {
+        return config.welcome_message || defaultConfig.welcome_message;
+      }
+      
+      // Check for help
+      if (lowerMsg.includes('ajuda') || lowerMsg.includes('como funciona')) {
+        return `📱 Posso te ajudar com:\n\n• Registrar ganhos e gastos\n• Ver seu resumo financeiro\n• Dar dicas de economia\n\nÉ só me contar! Por exemplo:\n"Gastei R$ 50 no mercado"\n"Recebi R$ 3000 de salário"`;
+      }
+      
+      // If we have an amount and type, record the transaction
+      if (parsed.amount && parsed.type) {
+        return await recordTransaction(parsed, message);
+      }
+      
+      // If we have an amount but no clear type, ask for clarification
+      if (parsed.amount && !parsed.type) {
+        return `Entendi o valor de ${formatCurrency(parsed.amount)}. Isso foi um ganho 💰 ou um gasto 🛒?`;
+      }
+      
+      // Default response
+      return `Não consegui identificar uma transação na sua mensagem. 🤔\n\nTente algo como:\n"Gastei R$ 100 no mercado"\n"Recebi R$ 2500 de salário"`;
+    }
+
+    // Record transaction
+    async function recordTransaction(parsed, originalMessage) {
+      if (financialData.length >= 999) {
+        return '⚠️ Limite de registros atingido! Delete alguns registros antigos para continuar.';
+      }
+      
+      const transaction = {
+        type: parsed.type,
+        category: parsed.category,
+        description: originalMessage.slice(0, 100),
+        amount: parsed.amount,
+        date: new Date().toISOString(),
+        month: new Date().toISOString().slice(0, 7)
+      };
+      
+      const result = await window.dataSdk.create(transaction);
+      
+      if (result.isOk) {
+        const emoji = parsed.type === 'income' ? '💰' : '🛒';
+        const typeText = parsed.type === 'income' ? 'Ganho' : 'Gasto';
+        return `${emoji} ${typeText} registrado!\n\n📝 ${parsed.category}\n💵 ${formatCurrency(parsed.amount)}\n\nQuer adicionar mais alguma coisa?`;
+      } else {
+        return '❌ Ops, não consegui salvar. Tente novamente!';
+      }
+    }
+
+    // Generate financial summary
+    function generateSummary() {
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const monthData = financialData.filter(d => d.month === currentMonth);
+      
+      if (monthData.length === 0) {
+        return '📊 Ainda não há registros este mês.\n\nComece adicionando seus ganhos e gastos!';
+      }
+      
+      const totalIncome = monthData.filter(d => d.type === 'income').reduce((sum, d) => sum + (d.amount || 0), 0);
+      const totalExpenses = monthData.filter(d => d.type === 'expense').reduce((sum, d) => sum + (d.amount || 0), 0);
+      const balance = totalIncome - totalExpenses;
+      
+      // Group expenses by category
+      const expensesByCategory = {};
+      monthData.filter(d => d.type === 'expense').forEach(d => {
+        expensesByCategory[d.category] = (expensesByCategory[d.category] || 0) + d.amount;
+      });
+      
+      let summary = `📊 Resumo do Mês\n\n`;
+      summary += `💰 Ganhos: ${formatCurrency(totalIncome)}\n`;
+      summary += `🛒 Gastos: ${formatCurrency(totalExpenses)}\n`;
+      summary += `📈 Saldo: ${formatCurrency(balance)}\n`;
+      
+      if (Object.keys(expensesByCategory).length > 0) {
+        summary += `\n📋 Gastos por categoria:\n`;
+        const sorted = Object.entries(expensesByCategory).sort((a, b) => b[1] - a[1]);
+        sorted.slice(0, 5).forEach(([cat, val]) => {
+          summary += `• ${cat}: ${formatCurrency(val)}\n`;
+        });
+      }
+      
+      // Add advice
+      if (balance < 0) {
+        summary += `\n⚠️ Atenção: seus gastos estão maiores que seus ganhos este mês!`;
+      } else if (balance > 0) {
+        const savingsRate = ((balance / totalIncome) * 100).toFixed(0);
+        summary += `\n✅ Ótimo! Você está economizando ${savingsRate}% da sua renda.`;
+      }
+      
+      return summary;
+    }
+
+    // Handle message submission
+    async function handleMessage(message) {
+      if (!message.trim()) return;
+      
+      // Add user message
+      addMessage(message, true);
+      
+      // Show typing indicator
+      addMessage('', false, true);
+      
+      // Generate response with delay for natural feel
+      await new Promise(resolve => setTimeout(resolve, 800 + Math.random() * 500));
+      
+      removeTypingIndicator();
+      
+      const response = await generateResponse(message);
+      addMessage(response, false);
+      
+      // Store in conversation history
+      conversationHistory.push({ role: 'user', content: message });
+      conversationHistory.push({ role: 'assistant', content: response });
+    }
+
+    // Initialize app
+    async function init() {
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        await window.elementSdk.init(elementHandler);
+        config = { ...defaultConfig, ...window.elementSdk.config };
+      }
+      
+      // Initialize Data SDK
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+      
+      // Update UI
+      updateUI();
+      
+      // Add welcome message
+      setTimeout(() => {
+        addMessage(config.welcome_message || defaultConfig.welcome_message, false);
+      }, 500);
+      
+      // Setup event listeners
+      setupEventListeners();
+    }
+
+    // Setup event listeners
+    function setupEventListeners() {
+      // Form submission
+      const form = document.getElementById('message-form');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('message-input');
+        const message = input.value.trim();
+        if (message) {
+          handleMessage(message);
+          input.value = '';
+        }
+      });
+      
+      // Quick actions
+      document.querySelectorAll('.quick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.action;
+          let message = '';
+          
+          switch (action) {
+            case 'income':
+              message = 'Quero adicionar um ganho';
+              break;
+            case 'expense':
+              message = 'Quero adicionar um gasto';
+              break;
+            case 'summary':
+              message = 'Me mostra o resumo do mês';
+              break;
+            case 'tip':
+              message = 'Me dá uma dica financeira';
+              break;
+          }
+          
+          if (message) {
+            document.getElementById('message-input').value = message;
+            handleMessage(message);
+            document.getElementById('message-input').value = '';
+          }
+        });
+      });
+      
+      // Toggle stats panel
+      const toggleStats = document.getElementById('toggle-stats');
+      const statsPanel = document.getElementById('stats-panel');
+      let statsVisible = true;
+      
+      toggleStats.addEventListener('click', () => {
+        statsVisible = !statsVisible;
+        statsPanel.style.display = statsVisible ? 'block' : 'none';
+      });
+    }
+
+    // Start the app
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cb07ba58184f1ce',t:'MTc3MDYwOTg2OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
